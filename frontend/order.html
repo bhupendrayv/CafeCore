@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafe Aura - Table Order</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #FFF9FA;
+            --card: #FFFFFF;
+            --border: rgba(44, 30, 22, 0.14);
+            --accent: #A46B3E;
+            --text: #2C1E16;
+            --muted: #6F5444;
+            --success: #059669;
+            --warn: #d97706;
+            --danger: #DC2626;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(255, 249, 250, 0.96);
+            border-bottom: 1px solid var(--border);
+            padding: 0.9rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .table-pill {
+            background: rgba(164, 107, 62, 0.1);
+            border: 1px solid var(--accent);
+            color: var(--text);
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 1.25rem;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-bottom: 1.25rem;
+        }
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .category-bar {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.25rem;
+        }
+        .cat-btn {
+            background: var(--card);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 0.45rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .cat-btn.active {
+            background: var(--accent);
+            color: #FFFFFF;
+            font-weight: 600;
+            border-color: var(--accent);
+        }
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+        .menu-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .menu-card img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .menu-cat {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+        .menu-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 0.15rem;
+        }
+        .menu-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .menu-price {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 1rem;
+        }
+        .btn-add {
+            background: var(--accent);
+            color: #FFFFFF;
+            border: none;
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .qty-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .cart-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 249, 250, 0.97);
+            border-top: 1px solid var(--border);
+            box-shadow: 0 -4px 20px rgba(44, 30, 22, 0.08);
+            backdrop-filter: blur(8px);
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 30;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #FFFFFF;
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background: #FFFFFF;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 0.7rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(44, 30, 22, 0.45);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+        .modal-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            width: 100%;
+            max-width: 460px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .form-group {
+            margin-bottom: 0.9rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 0.35rem;
+            color: var(--muted);
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+        .pay-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.35rem;
+        }
+        .pay-opt {
+            border: 1px solid var(--border);
+            background: var(--bg);
+            padding: 0.65rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            text-align: center;
+        }
+        .pay-opt.selected {
+            border-color: var(--accent);
+            background: rgba(212, 163, 115, 0.16);
+            font-weight: 600;
+        }
+        .status-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+        .status-steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin: 1.25rem 0;
+        }
+        .step-box {
+            padding: 0.6rem 0.4rem;
+            border-radius: 8px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .step-box.active {
+            border-color: var(--accent);
+            background: rgba(212, 163, 115, 0.2);
+            color: var(--text);
+            font-weight: 700;
+        }
+        .step-box.done {
+            border-color: var(--success);
+            color: var(--success);
+        }
+        .coffee-logo { flex-shrink: 0; overflow: visible; }
+        .steam-wisp { transform-box: fill-box; transform-origin: bottom center; will-change: transform, opacity; }
+        .wisp-1 { animation: steamDrift 2.9s ease-in-out infinite -0.4s; }
+        .wisp-2 { animation: steamDrift 3.3s ease-in-out infinite -1.1s; }
+        .wisp-3 { animation: steamDrift 2.7s ease-in-out infinite -1.8s; }
+        @keyframes steamDrift {
+            0% { opacity: 0; transform: translate(0px, 2px) scaleX(0.8) scaleY(0.75); }
+            20% { opacity: 0.36; transform: translate(-1.5px, -2px) scaleX(0.95) scaleY(0.9); }
+            55% { opacity: 0.25; transform: translate(2px, -9px) scaleX(1.2) scaleY(1.06); }
+            85% { opacity: 0.09; transform: translate(-1px, -15px) scaleX(1.32) scaleY(1.16); }
+            100% { opacity: 0; transform: translate(0.5px, -18px) scaleX(1.4) scaleY(1.2); }
+        }
+        .hidden { display: none !important; }
+
+        /* Branded Welcome Screen */
+        .welcome-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #FFF9FA 72%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            opacity: 1;
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+        .welcome-screen.fade-out {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .welcome-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.9rem;
+            animation: welcomeFadeIn 0.65s ease-out both;
+        }
+        @keyframes welcomeFadeIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .welcome-logo {
+            color: var(--accent);
+            margin-bottom: 0.25rem;
+        }
+        .welcome-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+        .welcome-table {
+            font-size: 1.08rem;
+            font-weight: 600;
+            color: var(--accent);
+            background: rgba(164, 107, 62, 0.08);
+            border: 1px solid rgba(164, 107, 62, 0.28);
+            padding: 0.4rem 1.1rem;
+            border-radius: 999px;
+        }
+        .welcome-btn {
+            margin-top: 0.75rem;
+            padding: 0.8rem 1.75rem;
+            font-size: 1rem;
+            border-radius: 999px;
+        }
+
+        /* Checkout Name Row */
+        .name-row {
+            display: grid;
+            grid-template-columns: 105px 1fr;
+            gap: 0.6rem;
+        }
+
+        /* Thank You / Order Confirmation Card */
+        .thankyou-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.75rem 1.5rem;
+            margin-top: 1rem;
+            box-shadow: 0 12px 32px rgba(44, 30, 22, 0.06);
+        }
+        .thankyou-hero {
+            text-align: center;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .thankyou-icon {
+            font-size: 3rem;
+            color: var(--success);
+            margin-bottom: 0.75rem;
+        }
+        .thankyou-heading {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1.3;
+        }
+        .thankyou-sub {
+            margin-top: 0.5rem;
+            color: var(--muted);
+            font-size: 0.98rem;
+            font-weight: 500;
+        }
+        .countdown-box {
+            margin: 1.15rem auto 0.85rem;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(164, 107, 62, 0.08);
+            border: 1px solid rgba(164, 107, 62, 0.25);
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+        }
+        .countdown-label {
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+        .countdown-digits {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+            margin-top: 0.15rem;
+        }
+        .confirm-sent-note {
+            font-size: 0.88rem;
+            color: var(--success);
+            margin-top: 0.4rem;
+        }
+        .order-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1.15rem;
+            font-size: 0.92rem;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Screen (on QR Scan) -->
+    <div id="welcome-screen" class="welcome-screen">
+        <div class="welcome-inner">
+            <svg class="coffee-logo welcome-logo" width="76" height="82" viewBox="0 0 48 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <linearGradient id="steamGradWelcome" x1="0" y1="1" x2="0" y2="0">
+                        <stop offset="0%" stop-color="#A46B3E" stop-opacity="0.8"/>
+                        <stop offset="55%" stop-color="#C29068" stop-opacity="0.45"/>
+                        <stop offset="100%" stop-color="#DFC4B0" stop-opacity="0"/>
+                    </linearGradient>
+                    <filter id="steamBlurWelcome" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="0.9"/>
+                    </filter>
+                </defs>
+                <g filter="url(#steamBlurWelcome)">
+                    <path class="steam-wisp wisp-1" d="M16 24 C14.5 19, 18.5 14, 15.5 8" stroke="url(#steamGradWelcome)" stroke-width="2.2" stroke-linecap="round"/>
+                    <path class="steam-wisp wisp-2" d="M23 23 C25.5 17.5, 20.5 12.5, 23.5 6" stroke="url(#steamGradWelcome)" stroke-width="2.5" stroke-linecap="round"/>
+                    <path class="steam-wisp wisp-3" d="M30 24 C28 19, 32 14, 29 8" stroke="url(#steamGradWelcome)" stroke-width="2.0" stroke-linecap="round"/>
+                </g>
+                <path d="M10 27 H36 V37 C36 42.5 31.5 46 23 46 C14.5 46 10 42.5 10 37 V27 Z" fill="currentColor"/>
+                <path d="M36 29.5 H39.5 C42 29.5 43.5 31.2 43.5 33.8 C43.5 36.4 42 38 39.5 38 H36" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                <rect x="8" y="47" width="30" height="2.6" rx="1.3" fill="currentColor" opacity="0.85"/>
+            </svg>
+            <h1 class="welcome-title">Welcome to Aura Cafe</h1>
+            <div class="welcome-table" id="welcome-table-label">Table No. 1</div>
+            <button type="button" id="welcome-view-menu-btn" class="btn-primary welcome-btn">View Menu</button>
+        </div>
+    </div>
+    <header class="topbar">
+        <div class="brand">
+            <svg class="coffee-logo" width="32" height="36" viewBox="0 0 48 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <linearGradient id="steamGradOrder" x1="0" y1="1" x2="0" y2="0">
+                        <stop offset="0%" stop-color="#A46B3E" stop-opacity="0.8"/>
+                        <stop offset="55%" stop-color="#C29068" stop-opacity="0.45"/>
+                        <stop offset="100%" stop-color="#DFC4B0" stop-opacity="0"/>
+                    </linearGradient>
+                    <filter id="steamBlurOrder" x="-40%" y="-40%" width="180%" height="180%">
+                        <feGaussianBlur stdDeviation="0.9"/>
+                    </filter>
+                </defs>
+                <g filter="url(#steamBlurOrder)">
+                    <path class="steam-wisp wisp-1" d="M16 24 C14.5 19, 18.5 14, 15.5 8" stroke="url(#steamGradOrder)" stroke-width="2.2" stroke-linecap="round"/>
+                    <path class="steam-wisp wisp-2" d="M23 23 C25.5 17.5, 20.5 12.5, 23.5 6" stroke="url(#steamGradOrder)" stroke-width="2.5" stroke-linecap="round"/>
+                    <path class="steam-wisp wisp-3" d="M30 24 C28 19, 32 14, 29 8" stroke="url(#steamGradOrder)" stroke-width="2.0" stroke-linecap="round"/>
+                </g>
+                <path d="M10 27 H36 V37 C36 42.5 31.5 46 23 46 C14.5 46 10 42.5 10 37 V27 Z" fill="currentColor"/>
+                <path d="M36 29.5 H39.5 C42 29.5 43.5 31.2 43.5 33.8 C43.5 36.4 42 38 39.5 38 H36" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                <rect x="8" y="47" width="30" height="2.6" rx="1.3" fill="currentColor" opacity="0.85"/>
+            </svg>
+            <span>Aura Cafe</span>
+        </div>
+        <div class="table-pill" id="table-badge">Table 1</div>
+    </header>
+
+    <div class="container">
+        <!-- Menu & Ordering View -->
+        <div id="menu-view">
+            <div class="controls">
+                <input type="text" id="search-input" class="search-input" placeholder="Search menu items...">
+                <div class="category-bar" id="category-bar"></div>
+            </div>
+            <div class="menu-grid" id="menu-grid"></div>
+        </div>
+
+        <!-- Thank You / Live Order Confirmation Screen -->
+        <div id="order-status-view" class="hidden">
+            <div class="thankyou-card">
+                <div class="thankyou-hero">
+                    <i class="fa-solid fa-circle-check thankyou-icon"></i>
+                    <h2 id="thankyou-heading" class="thankyou-heading">Thank You for Your Order!</h2>
+                    <p class="thankyou-sub">Your order will be ready in approximately 10 minutes.</p>
+                    <div class="countdown-box">
+                        <span class="countdown-label" id="countdown-label">Estimated Time Remaining</span>
+                        <span class="countdown-digits" id="status-timer-badge">10:00</span>
+                    </div>
+                    <p id="status-confirm-msg" class="confirm-sent-note"></p>
+                </div>
+
+                <div class="order-meta-row">
+                    <strong id="status-order-title" style="color:var(--text);">Order #--</strong>
+                    <span id="status-table-label" class="table-pill">Table --</span>
+                </div>
+
+                <div class="status-steps" id="status-steps">
+                    <div class="step-box" data-step="Received">Received</div>
+                    <div class="step-box" data-step="Preparing">Preparing</div>
+                    <div class="step-box" data-step="Ready">Ready</div>
+                    <div class="step-box" data-step="Served">Served</div>
+                </div>
+
+                <div id="status-items-list" style="border-top:1px solid var(--border); padding-top:0.9rem; font-size:0.92rem;"></div>
+                <div style="margin-top:1.25rem; display:flex; gap:0.75rem; flex-wrap:wrap;">
+                    <button id="new-order-btn" class="btn-primary">Order More Items</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Cart Bar -->
+    <div class="cart-bar hidden" id="cart-bar">
+        <div>
+            <div style="font-size:0.85rem; color:var(--muted);" id="cart-count-label">0 items</div>
+            <div style="font-size:1.1rem; font-weight:700; color:var(--accent);" id="cart-total-label">₹0.00</div>
+        </div>
+        <button id="open-checkout-btn" class="btn-primary">Review &amp; Pay</button>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div class="modal-overlay hidden" id="checkout-modal">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3>Your Table Order</h3>
+                <button id="close-checkout-btn" class="btn-secondary" style="padding:0.35rem 0.65rem;">Close</button>
+            </div>
+
+            <div id="checkout-items" style="margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem;"></div>
+
+            <div class="form-group">
+                <label for="cust-name">Your Name</label>
+                <div class="name-row">
+                    <select id="cust-title" aria-label="Title">
+                        <option value="Mr.">Mr.</option>
+                        <option value="Mrs.">Mrs.</option>
+                        <option value="Miss">Miss</option>
+                        <option value="Ms.">Ms.</option>
+                    </select>
+                    <input type="text" id="cust-name" placeholder="Enter your name" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="cust-contact">Mobile Number or Email (for confirmation)</label>
+                <input type="text" id="cust-contact" placeholder="e.g. 9876543210 or you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="special-notes">Special Instructions (Optional)</label>
+                <textarea id="special-notes" rows="2" placeholder="e.g. Less sugar, extra hot"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Payment Method</label>
+                <div class="pay-options" id="pay-options"></div>
+            </div>
+
+            <div id="checkout-error" style="color:var(--danger); font-size:0.88rem; margin-bottom:0.75rem;"></div>
+            <button id="place-order-btn" class="btn-primary" style="width:100%;">Confirm &amp; Place Order</button>
+        </div>
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const tableNumber = parseInt(params.get('table') || '1', 10);
+        const STORAGE_KEY = `aura_table_order_${tableNumber}`;
+
+        let menu = [];
+        let cart = [];
+        let selectedCategory = 'All';
+        let selectedPayment = 'UPI';
+        let paymentSettings = { upi: true, card: true, wallet: true, cash: true };
+        let statusPollInterval = null;
+        let countdownTickInterval = null;
+        let remainingSeconds = 600;
+        let isOrderServed = false;
+        let isOrderDelayed = false;
+
+        document.getElementById('table-badge').innerText = `Table ${tableNumber}`;
+        document.getElementById('welcome-table-label').innerText = `Table No. ${tableNumber}`;
+
+        const welcomeScreen = document.getElementById('welcome-screen');
+        let welcomeDismissed = false;
+        function dismissWelcome() {
+            if (welcomeDismissed || !welcomeScreen) return;
+            welcomeDismissed = true;
+            welcomeScreen.classList.add('fade-out');
+            setTimeout(() => welcomeScreen.classList.add('hidden'), 460);
+        }
+        document.getElementById('welcome-view-menu-btn').addEventListener('click', dismissWelcome);
+
+        async function init() {
+            const savedOrderId = params.get('orderId') || localStorage.getItem(STORAGE_KEY);
+            if (savedOrderId) {
+                welcomeScreen.classList.add('hidden');
+                welcomeDismissed = true;
+            } else {
+                setTimeout(dismissWelcome, 1800);
+            }
+            await Promise.all([loadMenu(), loadPaymentSettings()]);
+            if (savedOrderId) {
+                showOrderStatus(savedOrderId);
+            }
+        }
+
+        async function loadMenu() {
+            const res = await fetch('/api/menu?availableOnly=true');
+            menu = await res.json();
+            renderCategories();
+            renderMenu();
+        }
+
+        async function loadPaymentSettings() {
+            try {
+                const res = await fetch('/api/settings/payment');
+                paymentSettings = await res.json();
+            } catch (e) {}
+            renderPaymentOptions();
+        }
+
+        function renderCategories() {
+            const cats = ['All', ...new Set(menu.map(m => m.category || 'Beverages'))];
+            const bar = document.getElementById('category-bar');
+            bar.innerHTML = cats.map(c => `
+                <button class="cat-btn ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</button>
+            `).join('');
+        }
+
+        window.selectCategory = (cat) => {
+            selectedCategory = cat;
+            renderCategories();
+            renderMenu();
+        };
+
+        function renderMenu() {
+            const q = document.getElementById('search-input').value.toLowerCase();
+            const filtered = menu.filter(m => {
+                const matchCat = selectedCategory === 'All' || (m.category || 'Beverages') === selectedCategory;
+                const matchSearch = m.item_name.toLowerCase().includes(q);
+                return matchCat && matchSearch;
+            });
+
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = filtered.map(item => {
+                const inCart = cart.find(c => c.item_id === item.item_id);
+                const imgHtml = item.image_url ? `<img src="${item.image_url}" alt="${item.item_name}">` : '';
+                return `
+                    <div class="menu-card">
+                        <div>
+                            ${imgHtml}
+                            <div class="menu-cat">${item.category || 'Beverages'}</div>
+                            <div class="menu-title">${item.item_name}</div>
+                        </div>
+                        <div class="menu-footer">
+                            <span class="menu-price">₹${Number(item.price).toFixed(2)}</span>
+                            ${inCart ? `
+                                <div class="qty-controls">
+                                    <button class="qty-btn" onclick="updateQty(${item.item_id}, -1)">-</button>
+                                    <span>${inCart.quantity}</span>
+                                    <button class="qty-btn" onclick="updateQty(${item.item_id}, 1)">+</button>
+                                </div>
+                            ` : `<button class="btn-add" onclick="addToCart(${item.item_id})">Add</button>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.addToCart = (id) => {
+            const item = menu.find(m => m.item_id === id);
+            if (!item) return;
+            cart.push({ ...item, quantity: 1 });
+            updateCartUI();
+            renderMenu();
+        };
+
+        window.updateQty = (id, delta) => {
+            const idx = cart.findIndex(c => c.item_id === id);
+            if (idx === -1) return;
+            cart[idx].quantity += delta;
+            if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+            updateCartUI();
+            renderMenu();
+        };
+
+        function updateCartUI() {
+            const bar = document.getElementById('cart-bar');
+            const totalQty = cart.reduce((s, c) => s + c.quantity, 0);
+            const totalAmt = cart.reduce((s, c) => s + c.quantity * c.price, 0);
+            if (totalQty === 0) {
+                bar.classList.add('hidden');
+            } else {
+                bar.classList.remove('hidden');
+                document.getElementById('cart-count-label').innerText = `${totalQty} item${totalQty > 1 ? 's' : ''}`;
+                document.getElementById('cart-total-label').innerText = `₹${totalAmt.toFixed(2)}`;
+            }
+        }
+
+        function renderPaymentOptions() {
+            const opts = [];
+            if (paymentSettings.upi) opts.push('UPI');
+            if (paymentSettings.card) opts.push('Card');
+            if (paymentSettings.wallet) opts.push('Wallet');
+            if (paymentSettings.cash) opts.push('Cash on Table');
+            if (opts.length === 0) opts.push('Cash on Table');
+            if (!opts.includes(selectedPayment)) selectedPayment = opts[0];
+
+            document.getElementById('pay-options').innerHTML = opts.map(opt => `
+                <div class="pay-opt ${opt === selectedPayment ? 'selected' : ''}" onclick="selectPayment('${opt}')">${opt}</div>
+            `).join('');
+        }
+
+        window.selectPayment = (opt) => {
+            selectedPayment = opt;
+            renderPaymentOptions();
+        };
+
+        document.getElementById('search-input').addEventListener('input', renderMenu);
+
+        document.getElementById('open-checkout-btn').addEventListener('click', () => {
+            const totalAmt = cart.reduce((s, c) => s + c.quantity * c.price, 0);
+            document.getElementById('checkout-items').innerHTML = cart.map(c => `
+                <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem; font-size:0.92rem;">
+                    <span>${c.quantity}x ${c.item_name}</span>
+                    <span>₹${(c.quantity * c.price).toFixed(2)}</span>
+                </div>
+            `).join('') + `<div style="display:flex; justify-content:space-between; font-weight:700; margin-top:0.5rem; color:var(--accent);"><span>Total</span><span>₹${totalAmt.toFixed(2)}</span></div>`;
+            document.getElementById('checkout-error').innerText = '';
+            document.getElementById('checkout-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('close-checkout-btn').addEventListener('click', () => {
+            document.getElementById('checkout-modal').classList.add('hidden');
+        });
+
+        function formatCustomerName(title, name) {
+            const t = (title || '').trim();
+            const n = (name || '').trim();
+            if (t && n) return `${t} ${n}`;
+            return n || '';
+        }
+
+        document.getElementById('place-order-btn').addEventListener('click', async () => {
+            const title = document.getElementById('cust-title').value;
+            const name = document.getElementById('cust-name').value.trim();
+            const contact = document.getElementById('cust-contact').value.trim();
+            const notes = document.getElementById('special-notes').value.trim();
+            const errEl = document.getElementById('checkout-error');
+
+            if (!name) {
+                errEl.innerText = 'Please enter your name.';
+                return;
+            }
+            if (!contact) {
+                errEl.innerText = 'Please enter your mobile number or email for confirmation.';
+                return;
+            }
+
+            const isEmail = contact.includes('@');
+            const phone = isEmail ? '' : contact;
+            const email = isEmail ? contact : '';
+
+            try {
+                const res = await fetch('/api/order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        tableNumber,
+                        customerTitle: title,
+                        customerName: name,
+                        customerPhone: phone,
+                        customerEmail: email,
+                        specialInstructions: notes,
+                        items: cart,
+                        paymentMethod: selectedPayment,
+                        paymentStatus: selectedPayment === 'Cash on Table' ? 'Pending' : 'Paid'
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    errEl.innerText = data.error || 'Could not place order.';
+                    return;
+                }
+
+                cart = [];
+                updateCartUI();
+                document.getElementById('checkout-modal').classList.add('hidden');
+                localStorage.setItem(STORAGE_KEY, data.orderId);
+                const newUrl = `${window.location.pathname}?table=${tableNumber}&orderId=${data.orderId}`;
+                window.history.replaceState({}, '', newUrl);
+                showOrderStatus(data.orderId, { title, name, contact, isEmail });
+            } catch (err) {
+                errEl.innerText = 'Cannot connect to server.';
+            }
+        });
+
+        function renderCountdownBadge() {
+            const timerBadge = document.getElementById('status-timer-badge');
+            const countdownLabel = document.getElementById('countdown-label');
+            if (isOrderServed) {
+                countdownLabel.innerText = 'Status';
+                timerBadge.innerText = 'Served';
+                timerBadge.style.color = 'var(--success)';
+            } else if (isOrderDelayed) {
+                countdownLabel.innerText = 'Elapsed Over 10m';
+                timerBadge.innerText = '00:00';
+                timerBadge.style.color = 'var(--danger)';
+            } else {
+                countdownLabel.innerText = 'Estimated Time Remaining';
+                const mins = Math.floor(remainingSeconds / 60);
+                const secs = remainingSeconds % 60;
+                timerBadge.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                timerBadge.style.color = remainingSeconds <= 120 ? 'var(--warn)' : 'var(--accent)';
+            }
+        }
+
+        async function showOrderStatus(orderId, customerMeta = null) {
+            document.getElementById('menu-view').classList.add('hidden');
+            document.getElementById('cart-bar').classList.add('hidden');
+            document.getElementById('order-status-view').classList.remove('hidden');
+
+            const applyCustomerGreeting = (title, name, contact, isEmail) => {
+                const full = formatCustomerName(title, name);
+                document.getElementById('thankyou-heading').innerText = full
+                    ? `Thank You for Your Order, ${full}!`
+                    : 'Thank You for Your Order!';
+
+                if (contact) {
+                    const channelWord = isEmail ? 'email' : 'mobile';
+                    document.getElementById('status-confirm-msg').innerText =
+                        `A confirmation has been sent to your ${channelWord} (${contact}).`;
+                } else {
+                    document.getElementById('status-confirm-msg').innerText =
+                        'A confirmation has been sent to your mobile/email.';
+                }
+            };
+
+            if (customerMeta) {
+                applyCustomerGreeting(customerMeta.title, customerMeta.name, customerMeta.contact, customerMeta.isEmail);
+            }
+
+            const refresh = async () => {
+                try {
+                    const res = await fetch(`/api/order/status/${orderId}`);
+                    if (!res.ok) return;
+                    const order = await res.json();
+                    const resolvedTable = order.table_number || tableNumber;
+                    document.getElementById('status-order-title').innerText = `Order #${order.order_id}`;
+                    document.getElementById('status-table-label').innerText = `Table ${resolvedTable}`;
+
+                    const contactVal = order.customer_email || order.customer_phone || (customerMeta && customerMeta.contact) || '';
+                    const contactIsEmail = Boolean(order.customer_email || (contactVal && contactVal.includes('@')));
+                    applyCustomerGreeting(
+                        order.customer_title || (customerMeta && customerMeta.title),
+                        order.customer_name || (customerMeta && customerMeta.name),
+                        contactVal,
+                        contactIsEmail
+                    );
+
+                    const steps = ['Received', 'Preparing', 'Ready', 'Served'];
+                    const curIdx = steps.indexOf(order.status === 'Pending' ? 'Received' : (order.status === 'Delivered' ? 'Served' : order.status));
+                    document.querySelectorAll('#status-steps .step-box').forEach((el, idx) => {
+                        el.classList.remove('active', 'done');
+                        if (idx < curIdx) el.classList.add('done');
+                        else if (idx === curIdx) el.classList.add('active');
+                    });
+
+                    const elapsed = Math.max(0, order.elapsed_seconds || 0);
+                    isOrderServed = order.status === 'Served' || order.status === 'Delivered';
+                    isOrderDelayed = !isOrderServed && elapsed > 600;
+                    remainingSeconds = Math.max(0, 600 - elapsed);
+                    renderCountdownBadge();
+
+                    document.getElementById('status-items-list').innerHTML =
+                        (order.items || []).map(i => `<div style="display:flex; justify-content:space-between; margin-bottom:0.25rem;"><span>${i.quantity}x ${i.item_name}</span><span>₹${(i.quantity * i.price).toFixed(2)}</span></div>`).join('') +
+                        `<div style="margin-top:0.65rem; color:var(--muted);">Payment: ${order.payment_method} (${order.payment_status})</div>`;
+                } catch (e) {}
+            };
+
+            await refresh();
+            if (statusPollInterval) clearInterval(statusPollInterval);
+            statusPollInterval = setInterval(refresh, 4000);
+
+            if (countdownTickInterval) clearInterval(countdownTickInterval);
+            countdownTickInterval = setInterval(() => {
+                if (!isOrderServed && !isOrderDelayed && remainingSeconds > 0) {
+                    remainingSeconds -= 1;
+                    if (remainingSeconds === 0) isOrderDelayed = true;
+                    renderCountdownBadge();
+                }
+            }, 1000);
+        }
+
+        document.getElementById('new-order-btn').addEventListener('click', () => {
+            if (statusPollInterval) clearInterval(statusPollInterval);
+            if (countdownTickInterval) clearInterval(countdownTickInterval);
+            localStorage.removeItem(STORAGE_KEY);
+            window.history.replaceState({}, '', `${window.location.pathname}?table=${tableNumber}`);
+            document.getElementById('order-status-view').classList.add('hidden');
+            document.getElementById('menu-view').classList.remove('hidden');
+            renderMenu();
+        });
+
+        init();
+    </script>
+</body>
+</html>
