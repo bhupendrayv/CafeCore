@@ -1,6 +1,7 @@
-const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:5001/api'
-    : 'https://cafe-core-backend.onrender.com/api';
+const API_URL = '/api';
+const PORTAL_MODE = window.PORTAL_MODE || 'admin';
+const TOKEN_KEY = PORTAL_MODE === 'staff' ? 'aura_staff_token' : 'aura_token';
+const USER_KEY = PORTAL_MODE === 'staff' ? 'aura_staff_user' : 'aura_staff';
 
 // State
 let menuItems = [];
@@ -46,6 +47,7 @@ function setupAuthToggles() {
     const loginView = document.getElementById('login-view');
     const signupView = document.getElementById('signup-view');
     const loginTitle = document.querySelector('#login-modal h2');
+    const authSubtitle = document.getElementById('auth-subtitle');
 
     // View Switching
     const showSignup = document.getElementById('show-signup');
@@ -54,7 +56,8 @@ function setupAuthToggles() {
             e.preventDefault();
             loginView.classList.add('hidden');
             signupView.classList.remove('hidden');
-            if (loginTitle) loginTitle.innerText = 'Create Staff Account';
+            if (loginTitle) loginTitle.innerText = 'Create Account';
+            if (authSubtitle) authSubtitle.innerText = 'Register a new staff account';
         });
     }
 
@@ -64,7 +67,8 @@ function setupAuthToggles() {
             e.preventDefault();
             signupView.classList.add('hidden');
             loginView.classList.remove('hidden');
-            if (loginTitle) loginTitle.innerText = 'Cafe Staff Login';
+            if (loginTitle) loginTitle.innerText = 'Admin Login';
+            if (authSubtitle) authSubtitle.innerText = 'Sign in to the admin portal';
         });
     }
 
@@ -104,7 +108,7 @@ function setupAuthToggles() {
 }
 
 function isAdmin() {
-    return !!(currentUser && (currentUser.role === 'Admin' || currentUser.role === 'Manager'));
+    return !!(currentUser && currentUser.role === 'Admin');
 }
 
 function promptAdminAuth(callback) {
@@ -153,9 +157,24 @@ function updateMgmtAdminBanner() {
 }
 
 function checkAuth() {
-    const saved = localStorage.getItem('aura_staff');
+    const saved = localStorage.getItem(USER_KEY);
     if (saved) {
-        currentUser = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (PORTAL_MODE === 'admin' && parsed.role !== 'Admin') {
+            localStorage.removeItem(USER_KEY);
+            localStorage.removeItem(TOKEN_KEY);
+            currentUser = null;
+            loginModal.classList.remove('hidden');
+            return;
+        }
+        if (PORTAL_MODE === 'staff' && parsed.role === 'Admin') {
+            localStorage.removeItem(USER_KEY);
+            localStorage.removeItem(TOKEN_KEY);
+            currentUser = null;
+            loginModal.classList.remove('hidden');
+            return;
+        }
+        currentUser = parsed;
         document.getElementById('user-name').innerText = currentUser.name;
         document.getElementById('user-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.name)}&background=d4a373&color=fff`;
         
@@ -187,6 +206,12 @@ function checkAuth() {
         }
 
         loginModal.classList.add('hidden');
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = isAdmin() ? '' : 'none';
+        });
+        if (!isAdmin() && navTracking) {
+            navTracking.click();
+        }
         updateMgmtAdminBanner();
     } else {
         loginModal.classList.remove('hidden');
@@ -211,11 +236,19 @@ loginBtn.addEventListener('click', async () => {
         });
         const data = await res.json();
         if (data.success) {
-            localStorage.setItem('aura_token', data.token); // Store JWT
-            localStorage.setItem('aura_staff', JSON.stringify(data.user));
+            if (PORTAL_MODE === 'admin' && (!data.user || data.user.role !== 'Admin')) {
+                errDiv.innerText = 'This portal is for Admin only. Please use the Staff Portal (/staff).';
+                return;
+            }
+            if (PORTAL_MODE === 'staff' && data.user && data.user.role === 'Admin') {
+                errDiv.innerText = 'Admin accounts should use the Admin Portal (/admin).';
+                return;
+            }
+            localStorage.setItem(TOKEN_KEY, data.token); // Store JWT
+            localStorage.setItem(USER_KEY, JSON.stringify(data.user));
             currentUser = data.user;
             checkAuth();
-            showToast(`👋 Welcome ${data.user.name} (${data.user.role})!`);
+            showToast(`Welcome, ${data.user.name} (${data.user.role})`);
 
             if (pendingAdminAction) {
                 const action = pendingAdminAction;
@@ -230,7 +263,8 @@ loginBtn.addEventListener('click', async () => {
     }
 });
 
-document.getElementById('signup-btn').addEventListener('click', async () => {
+const signupBtn = document.getElementById('signup-btn');
+if (signupBtn) signupBtn.addEventListener('click', async () => {
     const name = document.getElementById('signup-name').value;
     const email = document.getElementById('signup-email').value;
     const password = document.getElementById('signup-password').value;
@@ -261,17 +295,55 @@ document.getElementById('signup-btn').addEventListener('click', async () => {
     }
 });
 
+const logoutModal = document.getElementById('logout-modal');
+const logoutConfirmView = document.getElementById('logout-confirm-view');
+const logoutDoneView = document.getElementById('logout-done-view');
+const logoutUserText = document.getElementById('logout-user-text');
+const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
+const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
+const reloginBtn = document.getElementById('relogin-btn');
+
 logoutBtn.addEventListener('click', () => {
-    localStorage.removeItem('aura_token');
-    localStorage.removeItem('aura_staff');
-    currentUser = null;
-    checkAuth();
+    if (logoutUserText && currentUser) {
+        logoutUserText.innerText = `Log out from ${currentUser.name}?`;
+    }
+    if (logoutConfirmView) logoutConfirmView.classList.remove('hidden');
+    if (logoutDoneView) logoutDoneView.classList.add('hidden');
+    if (logoutModal) logoutModal.classList.remove('hidden');
 });
+
+if (cancelLogoutBtn) {
+    cancelLogoutBtn.addEventListener('click', () => {
+        if (logoutModal) logoutModal.classList.add('hidden');
+    });
+}
+
+if (confirmLogoutBtn) {
+    confirmLogoutBtn.addEventListener('click', () => {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        currentUser = null;
+        if (logoutConfirmView) logoutConfirmView.classList.add('hidden');
+        if (logoutDoneView) logoutDoneView.classList.remove('hidden');
+    });
+}
+
+if (reloginBtn) {
+    reloginBtn.addEventListener('click', () => {
+        if (logoutModal) logoutModal.classList.add('hidden');
+        checkAuth();
+    });
+}
 
 // Navigation
 function setupNavigation() {
-    const allWorkspaces = [posWorkspace, trackingWorkspace, historyWorkspace, mgmtWorkspace, statsWorkspace];
-    const allNavs = [navPos, navTracking, navHistory, navMgmt, navStats];
+    const navStaffQr = document.getElementById('nav-staff-qr');
+    const navPaySettings = document.getElementById('nav-pay-settings');
+    const staffQrWorkspace = document.getElementById('staff-qr-workspace');
+    const paySettingsWorkspace = document.getElementById('pay-settings-workspace');
+
+    const allWorkspaces = [posWorkspace, trackingWorkspace, historyWorkspace, mgmtWorkspace, statsWorkspace, staffQrWorkspace, paySettingsWorkspace];
+    const allNavs = [navPos, navTracking, navHistory, navMgmt, navStats, navStaffQr, navPaySettings];
 
     const switchTab = (activeNav, activeWorkspace, action) => {
         allNavs.forEach(n => {
@@ -297,6 +369,8 @@ function setupNavigation() {
     if (navTracking) navTracking.addEventListener('click', (e) => { e.preventDefault(); switchTab(navTracking, trackingWorkspace, loadActiveOrders); });
     if (navHistory) navHistory.addEventListener('click', (e) => { e.preventDefault(); switchTab(navHistory, historyWorkspace, loadPaymentHistory); });
     if (navMgmt) navMgmt.addEventListener('click', (e) => { e.preventDefault(); switchTab(navMgmt, mgmtWorkspace, loadMenuMgmt); });
+    if (navStaffQr) navStaffQr.addEventListener('click', (e) => { e.preventDefault(); switchTab(navStaffQr, staffQrWorkspace, loadStaffAndTables); });
+    if (navPaySettings) navPaySettings.addEventListener('click', (e) => { e.preventDefault(); switchTab(navPaySettings, paySettingsWorkspace, loadPaymentSettingsAdmin); });
     if (navStats) navStats.addEventListener('click', (e) => { e.preventDefault(); switchTab(navStats, statsWorkspace, loadAnalytics); });
 
     const refreshOrdersBtn = document.getElementById('refresh-orders-btn');
@@ -1274,7 +1348,8 @@ function applyHistoryFilter(filter = 'all') {
     tbody.innerHTML = '';
     filtered.forEach(p => {
         const tr = document.createElement('tr');
-        tr.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
+        tr.style.borderBottom = '1px solid var(--glass-border)';
+        tr.style.color = 'var(--text-primary)';
 
         const d = parseOrderTimestamp(p.order_date);
         const formattedDate = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -1294,25 +1369,25 @@ function applyHistoryFilter(filter = 'all') {
                 <div style="font-size:0.75rem; color:var(--text-secondary);">PID #${p.payment_id}</div>
             </td>
             <td style="padding:0.9rem 1rem;">
-                <div style="font-weight:500;">${formattedDate}</div>
+                <div style="font-weight:500; color:var(--text-primary);">${formattedDate}</div>
                 <div style="font-size:0.78rem; color:var(--text-secondary);">${formattedTime}</div>
             </td>
             <td style="padding:0.9rem 1rem;">
-                <div style="font-weight:600;">${p.customer_name || 'Walk-in'}</div>
+                <div style="font-weight:600; color:var(--text-primary);">${p.customer_name || 'Walk-in'}</div>
                 <div style="font-size:0.78rem; color:var(--text-secondary); max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${p.item_summary || ''}">${p.item_summary || 'Order Items'}</div>
             </td>
             <td style="padding:0.9rem 1rem;">
-                <a href="tel:${p.customer_phone}" style="color:#93c5fd; text-decoration:none; font-family:monospace; font-size:0.9rem;">
+                <a href="tel:${p.customer_phone}" style="color:var(--accent-color); text-decoration:none; font-family:monospace; font-size:0.9rem;">
                     <i class="fa-solid fa-phone" style="font-size:0.75rem; opacity:0.7;"></i> ${p.customer_phone || 'N/A'}
                 </a>
             </td>
             <td style="padding:0.9rem 1rem;">
-                <span style="background:rgba(255,255,255,0.08); border-left:3px solid ${badgeColor}; padding:0.25rem 0.6rem; border-radius:4px; font-size:0.8rem; font-weight:600; display:inline-block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${p.payment_method}">
+                <span style="background:rgba(164,107,62,0.1); color:var(--text-primary); border-left:3px solid ${badgeColor}; padding:0.25rem 0.6rem; border-radius:4px; font-size:0.8rem; font-weight:600; display:inline-block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${p.payment_method}">
                     ${p.payment_method || 'Cash'}
                 </span>
             </td>
             <td style="padding:0.9rem 1rem;">
-                <strong style="color:#10b981; font-size:0.98rem;">₹${parseFloat(p.total_amount).toFixed(2)}</strong>
+                <strong style="color:#059669; font-size:0.98rem;">₹${parseFloat(p.total_amount).toFixed(2)}</strong>
             </td>
             <td style="padding:0.9rem 1rem; text-align:right;">
                 <button class="btn-secondary btn-view-bill-receipt" data-order-id="${p.order_id}" style="padding:0.35rem 0.75rem; font-size:0.8rem; display:inline-flex; align-items:center; gap:0.35rem;" title="View & Print Bill">
@@ -1388,7 +1463,7 @@ async function loadAnalytics() {
         document.getElementById('metric-aov').innerText = `₹${avgOrder.toFixed(2)}`;
 
         const colors = ['rgba(212, 163, 115, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(16, 185, 129, 0.8)', 'rgba(239, 68, 68, 0.8)', 'rgba(139, 92, 246, 0.8)'];
-        Chart.defaults.color = "rgba(255,255,255,0.7)";
+        Chart.defaults.color = "#6F5444";
 
         // Sales Trend Line Chart
         const trendCtx = document.getElementById('salesTrendChart').getContext('2d');
@@ -1528,6 +1603,12 @@ async function loadActiveOrders() {
             return;
         }
 
+        const nextStatusMap = {
+            'Received': 'Preparing',
+            'Preparing': 'Ready',
+            'Ready': 'Served'
+        };
+
         orders.forEach(order => {
             const el = document.createElement('div');
             el.className = 'metric-card glass-panel';
@@ -1535,34 +1616,50 @@ async function loadActiveOrders() {
             el.style.flexDirection = 'column';
             el.style.alignItems = 'flex-start';
             el.style.gap = '0.5rem';
+
+            const tableLabel = order.table_number ? `Table ${order.table_number}` : 'Counter';
+            const nextStatus = nextStatusMap[order.status] || 'Served';
+            const payBadgeColor = order.payment_status === 'Paid' ? 'var(--success)' : '#f59e0b';
+
             el.innerHTML = `
-                <div style="display:flex; justify-content:space-between; width:100%; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:0.5rem;">
-                    <strong>Order #${order.order_id}</strong>
-                    <strong class="timer-badge" data-time="${order.order_date}" data-order-id="${order.order_id}" style="color:var(--primary-color)">00:00</strong>
+                <div style="display:flex; justify-content:space-between; align-items:center; width:100%; border-bottom:1px solid var(--glass-border); padding-bottom:0.5rem;">
+                    <div>
+                        <strong style="color:var(--text-primary);">Order #${order.order_id}</strong>
+                        <span style="margin-left:0.4rem; padding:0.15rem 0.5rem; border-radius:6px; background:rgba(164,107,62,0.12); color:var(--accent-color); font-size:0.78rem; font-weight:600;">${tableLabel}</span>
+                    </div>
+                    <strong class="timer-badge" data-time="${order.order_date}" data-order-id="${order.order_id}" style="font-size:1rem;">10:00</strong>
                 </div>
-                <div style="font-size:0.9rem; color:#ccc;">Customer: ${order.customer_name}</div>
-                <ul style="padding-left:1.2rem; margin:0.5rem 0; width:100%; font-size:0.9rem;">
+                <div style="display:flex; justify-content:space-between; width:100%; font-size:0.84rem; color:var(--text-secondary);">
+                    <span>Status: <strong style="color:var(--text-primary);">${order.status}</strong></span>
+                    <span style="color:${payBadgeColor}; font-weight:600;">${order.payment_method} (${order.payment_status})</span>
+                </div>
+                <div style="font-size:0.86rem; color:var(--text-secondary);">Customer: <strong style="color:var(--text-primary);">${order.customer_name}</strong></div>
+                <ul style="padding-left:1.2rem; margin:0.35rem 0; width:100%; font-size:0.9rem; color:var(--text-primary);">
                     ${order.items.map(i => `<li>${i.quantity}x ${i.item_name}</li>`).join('')}
                 </ul>
-                <button class="btn-primary btn-mark-delivered" style="margin-top:auto; width:100%; align-self:center;" data-order-id="${order.order_id}">
-                    <i class="fa-solid fa-check"></i> Mark as Delivered
-                </button>
+                ${order.special_instructions ? `<div style="font-size:0.82rem; color:#b45309; background:rgba(245,158,11,0.12); padding:0.35rem 0.6rem; border-radius:6px; width:100%;">Note: ${order.special_instructions}</div>` : ''}
+                <div style="display:flex; gap:0.5rem; width:100%; margin-top:auto;">
+                    <button class="btn-primary btn-next-status" style="flex:1;" data-order-id="${order.order_id}" data-next="${nextStatus}">
+                        Move to ${nextStatus}
+                    </button>
+                    ${order.payment_status === 'Pending' ? `<button class="btn-secondary btn-mark-paid" style="flex:0 0 auto; padding:0.5rem 0.75rem; font-size:0.8rem;" data-order-id="${order.order_id}">Mark Paid</button>` : ''}
+                </div>
             `;
-            const delBtn = el.querySelector('.btn-mark-delivered');
-            if (delBtn) {
-                delBtn.addEventListener('click', () => markDelivered(order.order_id));
+            const nextBtn = el.querySelector('.btn-next-status');
+            if (nextBtn) {
+                nextBtn.addEventListener('click', () => updateKdsOrderStatus(order.order_id, nextStatus));
+            }
+            const paidBtn = el.querySelector('.btn-mark-paid');
+            if (paidBtn) {
+                paidBtn.addEventListener('click', () => markOrderPaid(order.order_id));
             }
             grid.appendChild(el);
         });
 
-        // Start live timer updates and periodic fetch
         clearInterval(trackingInterval);
-        
-        // Update local timers every second
         trackingInterval = setInterval(() => {
             updateOrderTimers();
-            // Poll for fresh orders every 5 seconds
-            if (new Date().getSeconds() % 5 === 0) {
+            if (new Date().getSeconds() % 4 === 0) {
                fetchFreshActiveOrdersSilent();
             }
         }, 1000);
@@ -1572,6 +1669,36 @@ async function loadActiveOrders() {
     } catch (err) {
         console.error('Error loading active orders:', err);
     }
+}
+
+async function updateKdsOrderStatus(orderId, status) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    try {
+        const res = await fetch(`${API_URL}/orders/${orderId}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+            showToast(`Order #${orderId} updated to ${status}`);
+            loadActiveOrders();
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function markOrderPaid(orderId) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    try {
+        const res = await fetch(`${API_URL}/orders/${orderId}/payment`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ payment_status: 'Paid' })
+        });
+        if (res.ok) {
+            showToast(`Order #${orderId} marked Paid`);
+            loadActiveOrders();
+        }
+    } catch (e) { console.error(e); }
 }
 
 async function fetchFreshActiveOrdersSilent() {
@@ -1596,41 +1723,31 @@ function updateOrderTimers() {
     const now = new Date();
 
     badges.forEach(badge => {
-        const orderId = parseInt(badge.getAttribute('data-order-id'));
         const orderTime = parseOrderTimestamp(badge.getAttribute('data-time'));
-        const diffMs = now - orderTime;
+        const elapsedSecs = Math.max(0, Math.floor((now - orderTime) / 1000));
+        const card = badge.closest('.metric-card');
 
-        if (diffMs < 0) {
-            badge.innerText = '00:00';
-            return;
-        }
-
-        const diffSecs = Math.floor(diffMs / 1000);
-        const mins = Math.floor(diffSecs / 60);
-        const secs = diffSecs % 60;
-
-        // Auto-deliver after 15 minutes of elapsed time
-        if (mins >= 15 && orderId && !autoDeliveredOrders.has(orderId)) {
-            autoDeliveredOrders.add(orderId);
-            badge.innerText = '15:00';
+        if (elapsedSecs >= 600) {
+            const overSecs = elapsedSecs - 600;
+            const oMins = Math.floor(overSecs / 60);
+            const oSecs = overSecs % 60;
+            badge.innerText = `OVERDUE +${String(oMins).padStart(2, '0')}:${String(oSecs).padStart(2, '0')}`;
             badge.style.color = 'var(--danger)';
-
-            showToast(`🎉 Order #${orderId} marked delivered!`);
-            markDelivered(orderId);
-            return;
-        }
-
-        if (mins >= 30) {
-            badge.innerText = `30:00+`;
-            badge.style.color = 'var(--danger)';
+            if (card) card.style.borderColor = 'var(--danger)';
         } else {
-            badge.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-            if (mins >= 10) {
+            const remaining = 600 - elapsedSecs;
+            const rMins = Math.floor(remaining / 60);
+            const rSecs = remaining % 60;
+            badge.innerText = `${String(rMins).padStart(2, '0')}:${String(rSecs).padStart(2, '0')}`;
+            if (remaining <= 60) {
                 badge.style.color = 'var(--danger)';
-            } else if (mins >= 5) {
+                if (card) card.style.borderColor = 'var(--danger)';
+            } else if (remaining <= 240) {
                 badge.style.color = '#f59e0b';
+                if (card) card.style.borderColor = '#f59e0b';
             } else {
-                badge.style.color = 'var(--primary-color)';
+                badge.style.color = 'var(--success)';
+                if (card) card.style.borderColor = 'var(--glass-border)';
             }
         }
     });
@@ -1669,9 +1786,10 @@ async function loadMenuMgmt() {
         const adminActive = isAdmin();
         items.forEach(item => {
             const tr = document.createElement('tr');
-            tr.style.borderBottom = '1px solid rgba(255,255,255,0.1)';
+            tr.style.borderBottom = '1px solid var(--glass-border)';
+            tr.style.color = 'var(--text-primary)';
             const actionButtonsHtml = adminActive ? `
-                <button class="btn-secondary btn-edit-item" data-id="${item.item_id}" data-name="${item.item_name.replace(/"/g, '&quot;')}" data-price="${item.price}" data-image="${(item.image_url || '').replace(/"/g, '&quot;')}" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.4rem;" title="Edit Item (Admin Required)">
+                <button class="btn-secondary btn-edit-item" data-id="${item.item_id}" data-name="${item.item_name.replace(/"/g, '&quot;')}" data-price="${item.price}" data-image="${(item.image_url || '').replace(/"/g, '&quot;')}" data-category="${(item.category || 'Beverages').replace(/"/g, '&quot;')}" data-available="${item.available !== 0 ? 1 : 0}" style="padding:0.4rem 0.8rem; font-size:0.8rem; margin-right:0.4rem;" title="Edit Item (Admin Required)">
                     <i class="fa-solid fa-pen"></i> Edit
                 </button>
                 <button class="btn-primary btn-del-item" data-id="${item.item_id}" data-name="${item.item_name.replace(/"/g, '&quot;')}" style="padding:0.4rem 0.8rem; font-size:0.8rem; background:var(--danger); border-color:var(--danger);" title="Delete Item (Admin Required)">
@@ -1680,9 +1798,9 @@ async function loadMenuMgmt() {
             ` : ``;
             const iconSrc = getIconForMenu(item.item_name, item.image_url);
             tr.innerHTML = `
-                <td style="padding:1rem;">${item.item_id}</td>
-                <td style="padding:1rem; font-weight:600; display:flex; align-items:center; gap:0.8rem;">
-                    <img referrerpolicy="no-referrer" src="${iconSrc}" alt="${item.item_name}" style="width:36px; height:36px; border-radius:6px; object-fit:cover; border:1px solid rgba(255,255,255,0.15);" onerror="this.src='https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=400&q=80'">
+                <td style="padding:1rem; color:var(--text-primary);">${item.item_id}</td>
+                <td style="padding:1rem; font-weight:600; display:flex; align-items:center; gap:0.8rem; color:var(--text-primary);">
+                    <img referrerpolicy="no-referrer" src="${iconSrc}" alt="${item.item_name}" style="width:36px; height:36px; border-radius:6px; object-fit:cover; border:1px solid var(--glass-border);" onerror="this.src='https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=400&q=80'">
                     <span>${item.item_name}</span>
                 </td>
                 <td style="padding:1rem; color:var(--accent-color); font-weight:700;">₹${parseFloat(item.price).toFixed(2)}</td>
@@ -1700,7 +1818,9 @@ async function loadMenuMgmt() {
                 const name = btn.getAttribute('data-name');
                 const price = btn.getAttribute('data-price');
                 const image = btn.getAttribute('data-image');
-                promptAdminAuth(() => openMenuModal(id, name, price, image));
+                const category = btn.getAttribute('data-category');
+                const available = parseInt(btn.getAttribute('data-available') || '1', 10);
+                promptAdminAuth(() => openMenuModal(id, name, price, image, category, available));
             });
         });
 
@@ -1823,12 +1943,16 @@ if (imgInput) {
     });
 }
 
-function openMenuModal(id = '', name = '', price = '', imageUrl = '') {
+function openMenuModal(id = '', name = '', price = '', imageUrl = '', category = 'Beverages', available = 1) {
     document.getElementById('menu-modal-title').innerText = id ? 'Edit Menu Item' : 'Add Menu Item';
     document.getElementById('menu-item-id').value = id;
     document.getElementById('menu-item-name').value = name;
     document.getElementById('menu-item-price').value = price;
     document.getElementById('menu-item-image').value = imageUrl || '';
+    const catEl = document.getElementById('menu-item-category');
+    if (catEl) catEl.value = category || 'Beverages';
+    const availEl = document.getElementById('menu-item-available');
+    if (availEl) availEl.checked = available !== 0;
     updateModalPreview();
     menuModal.classList.remove('hidden');
 }
@@ -1838,6 +1962,8 @@ document.getElementById('save-menu-btn').addEventListener('click', async () => {
     const name = document.getElementById('menu-item-name').value.trim();
     const price = document.getElementById('menu-item-price').value;
     const customImageVal = document.getElementById('menu-item-image').value.trim();
+    const category = (document.getElementById('menu-item-category')?.value || 'Beverages').trim();
+    const available = document.getElementById('menu-item-available')?.checked !== false;
 
     // Determine what image URL to store:
     let imageUrl = '';
@@ -1855,7 +1981,7 @@ document.getElementById('save-menu-btn').addEventListener('click', async () => {
         return;
     }
 
-    const token = localStorage.getItem('aura_token');
+    const token = localStorage.getItem(TOKEN_KEY);
     const method = id ? 'PUT' : 'POST';
     const url = id ? `${API_URL}/menu/${id}` : `${API_URL}/menu`;
 
@@ -1866,7 +1992,7 @@ document.getElementById('save-menu-btn').addEventListener('click', async () => {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ item_name: name, price: parseFloat(price), image_url: imageUrl })
+            body: JSON.stringify({ item_name: name, price: parseFloat(price), image_url: imageUrl, category, available })
         });
         const data = await res.json();
         if (data.success) {
@@ -1889,7 +2015,7 @@ document.getElementById('save-menu-btn').addEventListener('click', async () => {
 async function deleteMenuItem(id, itemName = 'item') {
     if (!confirm(`Are you sure you want to delete "${itemName}" from the menu?`)) return;
     
-    const token = localStorage.getItem('aura_token');
+    const token = localStorage.getItem(TOKEN_KEY);
 
     try {
         const res = await fetch(`${API_URL}/menu/${id}`, {
@@ -1912,4 +2038,208 @@ async function deleteMenuItem(id, itemName = 'item') {
         console.error(err);
         alert("Cannot connect to server while deleting menu item.");
     }
+}
+
+
+// ─── Staff & Table QR Management (Admin Only) ────────────────────────────────
+
+async function loadStaffAndTables() {
+    await Promise.all([loadStaffList(), loadTablesQr()]);
+}
+
+async function loadStaffList() {
+    const tbody = document.getElementById('staff-mgmt-tbody');
+    if (!tbody) return;
+    const token = localStorage.getItem(TOKEN_KEY);
+    try {
+        const res = await fetch(`${API_URL}/staff`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (!res.ok) return;
+        const staffList = await res.json();
+        tbody.innerHTML = staffList.map(s => `
+            <tr style="border-bottom:1px solid var(--glass-border); color:var(--text-primary);">
+                <td style="padding:0.75rem; font-weight:600; color:var(--text-primary);">${s.name}</td>
+                <td style="padding:0.75rem; color:var(--text-primary);">${s.email}</td>
+                <td style="padding:0.75rem; color:var(--text-primary);">${s.role}</td>
+                <td style="padding:0.75rem;">
+                    <span style="color:${s.is_active === 0 ? 'var(--danger)' : 'var(--success)'}; font-weight:600;">
+                        ${s.is_active === 0 ? 'Inactive' : 'Active'}
+                    </span>
+                </td>
+                <td style="padding:0.75rem; text-align:right; display:flex; gap:0.4rem; justify-content:flex-end;">
+                    <button class="btn-secondary" style="padding:0.35rem 0.65rem; font-size:0.8rem;" onclick="toggleStaffActive(${s.staff_id}, ${s.is_active === 0 ? 1 : 0})">
+                        ${s.is_active === 0 ? 'Activate' : 'Deactivate'}
+                    </button>
+                    <button class="btn-primary" style="padding:0.35rem 0.65rem; font-size:0.8rem; background:var(--danger);" onclick="deleteStaffAccount(${s.staff_id})">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (e) { console.error(e); }
+}
+
+const createStaffBtn = document.getElementById('create-staff-btn');
+if (createStaffBtn) {
+    createStaffBtn.addEventListener('click', async () => {
+        const name = document.getElementById('new-staff-name').value.trim();
+        const email = document.getElementById('new-staff-email').value.trim();
+        const password = document.getElementById('new-staff-pass').value;
+        const role = document.getElementById('new-staff-role').value;
+        if (!name || !email || !password) {
+            alert('Please fill in name, email, and password.');
+            return;
+        }
+        const token = localStorage.getItem(TOKEN_KEY);
+        const res = await fetch(`${API_URL}/staff`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ name, email, password, role })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById('new-staff-name').value = '';
+            document.getElementById('new-staff-email').value = '';
+            document.getElementById('new-staff-pass').value = '';
+            showToast(`Staff account created for ${name}`);
+            loadStaffList();
+        } else {
+            alert(data.error || 'Could not create staff');
+        }
+    });
+}
+
+window.toggleStaffActive = async (id, nextActive) => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const res = await fetch(`${API_URL}/staff/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ is_active: !!nextActive })
+    });
+    if (res.ok) {
+        showToast(nextActive ? 'Staff activated' : 'Staff deactivated');
+        loadStaffList();
+    }
+};
+
+window.deleteStaffAccount = async (id) => {
+    if (!confirm('Delete this staff account?')) return;
+    const token = localStorage.getItem(TOKEN_KEY);
+    const res = await fetch(`${API_URL}/staff/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    if (res.ok) {
+        showToast('Staff account deleted');
+        loadStaffList();
+    } else {
+        alert(data.error || 'Could not delete staff');
+    }
+};
+
+async function loadTablesQr() {
+    const grid = document.getElementById('tables-qr-grid');
+    if (!grid) return;
+    try {
+        const res = await fetch(`${API_URL}/tables`);
+        const tables = await res.json();
+        grid.innerHTML = tables.map(t => `
+            <div style="background:rgba(0,0,0,0.22); border:1px solid var(--glass-border); border-radius:12px; padding:1rem; text-align:center;">
+                <h4 style="margin-bottom:0.5rem;">${t.label}</h4>
+                <img src="${t.qrDataUrl}" alt="QR ${t.label}" style="width:150px; height:150px; border-radius:8px; background:#fff; padding:4px;">
+                <div style="font-size:0.75rem; color:var(--text-secondary); margin:0.5rem 0; word-break:break-all;">${t.orderUrl}</div>
+                <div style="display:flex; gap:0.4rem; justify-content:center; margin-top:0.5rem;">
+                    <a href="${t.orderUrl}" target="_blank" class="btn-secondary" style="padding:0.35rem 0.65rem; font-size:0.78rem; text-decoration:none;">Open Menu</a>
+                    <button class="btn-primary" style="padding:0.35rem 0.65rem; font-size:0.78rem; background:var(--danger);" onclick="removeTableQr(${t.table_id})">Remove</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (e) { console.error(e); }
+}
+
+const addTableBtn = document.getElementById('add-table-btn');
+if (addTableBtn) {
+    addTableBtn.addEventListener('click', async () => {
+        const num = document.getElementById('new-table-num').value;
+        const token = localStorage.getItem(TOKEN_KEY);
+        const res = await fetch(`${API_URL}/tables`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ table_number: num || undefined })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById('new-table-num').value = '';
+            showToast(`Table ${data.table_number} added`);
+            loadTablesQr();
+        } else {
+            alert(data.error || 'Could not add table');
+        }
+    });
+}
+
+window.removeTableQr = async (tableId) => {
+    if (!confirm('Remove this table?')) return;
+    const token = localStorage.getItem(TOKEN_KEY);
+    const res = await fetch(`${API_URL}/tables/${tableId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+        showToast('Table removed');
+        loadTablesQr();
+    }
+};
+
+// ─── Payment Settings & Notifications Log (Admin Only) ───────────────────────
+
+async function loadPaymentSettingsAdmin() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    try {
+        const [setRes, notifRes] = await Promise.all([
+            fetch(`${API_URL}/settings/payment`),
+            fetch(`${API_URL}/notifications`, { headers: { 'Authorization': `Bearer ${token}` } })
+        ]);
+        if (setRes.ok) {
+            const s = await setRes.json();
+            document.getElementById('set-pay-upi').checked = !!s.upi;
+            document.getElementById('set-pay-card').checked = !!s.card;
+            document.getElementById('set-pay-wallet').checked = !!s.wallet;
+            document.getElementById('set-pay-cash').checked = !!s.cash;
+            document.getElementById('set-upi-id').value = s.upi_id || 'auracafe@okicici';
+        }
+        if (notifRes.ok) {
+            const logs = await notifRes.json();
+            const list = document.getElementById('notifications-log-list');
+            if (list) {
+                list.innerHTML = logs.length === 0
+                    ? '<div style="color:var(--text-secondary);">No notifications sent yet.</div>'
+                    : logs.map(n => `
+                        <div style="padding:0.6rem; border:1px solid var(--glass-border); border-radius:8px;">
+                            <strong>[${n.channel}]</strong> Order #${n.order_id} → ${n.recipient} <span style="color:var(--success);">(${n.status})</span>
+                            <div style="color:var(--text-secondary); font-size:0.82rem; margin-top:0.2rem;">${n.message}</div>
+                        </div>
+                    `).join('');
+            }
+        }
+    } catch (e) { console.error(e); }
+}
+
+const savePaySettingsBtn = document.getElementById('save-pay-settings-btn');
+if (savePaySettingsBtn) {
+    savePaySettingsBtn.addEventListener('click', async () => {
+        const token = localStorage.getItem(TOKEN_KEY);
+        const res = await fetch(`${API_URL}/settings/payment`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({
+                upi: document.getElementById('set-pay-upi').checked,
+                card: document.getElementById('set-pay-card').checked,
+                wallet: document.getElementById('set-pay-wallet').checked,
+                cash: document.getElementById('set-pay-cash').checked,
+                upi_id: document.getElementById('set-upi-id').value.trim()
+            })
+        });
+        if (res.ok) showToast('Payment settings saved');
+    });
 }
