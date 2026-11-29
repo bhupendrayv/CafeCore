@@ -55,15 +55,81 @@ function initDB() {
             order_id       INTEGER UNIQUE NOT NULL,
             total_amount   REAL NOT NULL,
             payment_method TEXT NOT NULL,
+            payment_status TEXT DEFAULT 'Paid',
+            FOREIGN KEY (order_id) REFERENCES Orders(order_id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS CafeTables (
+            table_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            table_number INTEGER UNIQUE NOT NULL,
+            label        TEXT NOT NULL,
+            is_active    INTEGER DEFAULT 1,
+            created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS Settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS Notifications (
+            notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_id        INTEGER NOT NULL,
+            channel         TEXT NOT NULL,
+            recipient       TEXT NOT NULL,
+            message         TEXT NOT NULL,
+            status          TEXT DEFAULT 'Sent',
+            sent_at         DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (order_id) REFERENCES Orders(order_id) ON DELETE CASCADE
         );
     `);
 
-    // Ensure image_url column exists in Menu table
-    const menuColumns = db.prepare("PRAGMA table_info(Menu)").all();
-    const hasImageCol = menuColumns.some(col => col.name === 'image_url');
-    if (!hasImageCol) {
-        db.exec("ALTER TABLE Menu ADD COLUMN image_url TEXT");
+    const ensureColumn = (table, column, definition) => {
+        const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+        if (!cols.some(c => c.name === column)) {
+            db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+        }
+    };
+
+    // Migrations for existing databases
+    ensureColumn('Staff', 'username', 'TEXT');
+    ensureColumn('Staff', 'is_active', 'INTEGER DEFAULT 1');
+
+    ensureColumn('Menu', 'image_url', 'TEXT');
+    ensureColumn('Menu', 'category', "TEXT DEFAULT 'Beverages'");
+    ensureColumn('Menu', 'available', 'INTEGER DEFAULT 1');
+
+    ensureColumn('Orders', 'table_number', 'INTEGER');
+    ensureColumn('Orders', 'special_instructions', 'TEXT');
+    ensureColumn('Orders', 'customer_title', 'TEXT');
+    ensureColumn('Orders', 'customer_name', 'TEXT');
+    ensureColumn('Orders', 'customer_email', 'TEXT');
+    ensureColumn('Orders', 'customer_phone', 'TEXT');
+    ensureColumn('Orders', 'payment_status', "TEXT DEFAULT 'Paid'");
+
+    ensureColumn('Payment', 'payment_status', "TEXT DEFAULT 'Paid'");
+
+    // Seed Tables 1-5 if empty
+    const tableCount = db.prepare('SELECT COUNT(*) as count FROM CafeTables').get();
+    if (tableCount.count === 0) {
+        const insertTable = db.prepare('INSERT INTO CafeTables (table_number, label) VALUES (?, ?)');
+        for (let i = 1; i <= 5; i++) {
+            insertTable.run(i, `Table ${i}`);
+        }
+    }
+
+    // Seed default payment settings if empty
+    const defaultSettings = {
+        payment_upi_enabled: 'true',
+        payment_card_enabled: 'true',
+        payment_wallet_enabled: 'true',
+        payment_cash_enabled: 'true',
+        upi_id: 'auracafe@okicici',
+        theme_color: '#FFF9FA'
+    };
+    const insertSetting = db.prepare('INSERT OR IGNORE INTO Settings (key, value) VALUES (?, ?)');
+    for (const [k, v] of Object.entries(defaultSettings)) {
+        insertSetting.run(k, v);
     }
 
     // Seed default staff if empty

@@ -12,6 +12,8 @@ server/.env
 *.db
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 
 # Logs
 *.log
