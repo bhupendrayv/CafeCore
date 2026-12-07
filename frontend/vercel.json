@@ -1,0 +1,8 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/staff", "destination": "/staff.html" },
+    { "source": "/order", "destination": "/order.html" }
+  ]
+}

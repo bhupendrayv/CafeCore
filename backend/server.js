@@ -948,10 +948,10 @@ app.get('/api/theme', (req, res) => {
 
 // ─── Serve Frontend ───────────────────────────────────────────────────────────
 
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '../frontend/index.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '../frontend/admin.html')));
 app.get('/staff', (req, res) => res.sendFile(path.join(__dirname, '../frontend/staff.html')));
 app.get('/order', (req, res) => res.sendFile(path.join(__dirname, '../frontend/order.html')));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../frontend/landing.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../frontend/index.html')));
 app.use((req, res) => res.sendFile(path.join(__dirname, '../frontend/index.html')));
 
 // ─── Start ────────────────────────────────────────────────────────────────────
