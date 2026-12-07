@@ -614,18 +614,40 @@ canvas {
 .payment-glass {
     max-width: 580px !important;
     width: 95%;
+    max-height: 92vh;
+    overflow-y: auto;
+    position: relative;
     padding: 2rem !important;
     text-align: left !important;
-    background: rgba(35, 23, 16, 0.95) !important;
-    border: 1px solid rgba(212, 163, 115, 0.3) !important;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 40px rgba(212, 163, 115, 0.1) !important;
+    background: var(--bg-primary) !important;
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(44, 30, 22, 0.18), 0 0 32px rgba(164, 107, 62, 0.08) !important;
+}
+
+.payment-glass .form-group label,
+.payment-glass .upi-id-box label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.35rem;
+}
+
+.payment-glass .form-group input,
+.payment-glass .payment-select,
+.payment-glass .copy-input-group input {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--glass-border);
 }
 
 .payment-modal-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid var(--glass-border);
     padding-bottom: 1.2rem;
     margin-bottom: 1.2rem;
 }
@@ -659,12 +681,13 @@ canvas {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: rgba(99, 91, 255, 0.15);
-    border: 1px solid rgba(99, 91, 255, 0.3);
+    background: rgba(99, 91, 255, 0.1);
+    border: 1px solid rgba(99, 91, 255, 0.28);
     padding: 0.4rem 0.8rem;
     border-radius: 20px;
     font-size: 0.8rem;
-    color: #a5b4fc;
+    font-weight: 600;
+    color: #4338ca;
 }
 
 .stripe-brand-icon {
@@ -677,7 +700,7 @@ canvas {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 0.4rem;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border: 1px solid var(--glass-border);
     padding: 0.4rem;
     border-radius: 12px;
@@ -710,9 +733,9 @@ canvas {
 }
 
 .pay-tab.active {
-    background: linear-gradient(135deg, var(--accent-color), #b07d4b);
-    color: #1a0f08;
-    box-shadow: 0 4px 15px rgba(212, 163, 115, 0.3);
+    background: linear-gradient(135deg, var(--accent-color), var(--accent-hover));
+    color: #FFFFFF;
+    box-shadow: 0 4px 15px rgba(164, 107, 62, 0.25);
 }
 
 /* Tab Contents */
@@ -732,7 +755,8 @@ canvas {
     align-items: center;
     margin-bottom: 1rem;
     padding: 0.6rem 0.8rem;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--bg-secondary);
+    border: 1px solid var(--glass-border);
     border-radius: 8px;
 }
 
@@ -740,7 +764,7 @@ canvas {
     display: flex;
     gap: 0.6rem;
     font-size: 1.6rem;
-    color: #ccd5ae;
+    color: var(--accent-color);
 }
 
 .stripe-status-pill {
@@ -748,8 +772,9 @@ canvas {
     align-items: center;
     gap: 0.5rem;
     font-size: 0.75rem;
-    color: #6ee7b7;
-    background: rgba(16, 185, 129, 0.15);
+    font-weight: 600;
+    color: var(--success);
+    background: rgba(5, 150, 105, 0.12);
     padding: 0.25rem 0.65rem;
     border-radius: 12px;
 }
@@ -782,12 +807,13 @@ canvas {
 }
 
 .btn-test-card {
-    background: rgba(212, 163, 115, 0.12);
-    border: 1px solid rgba(212, 163, 115, 0.3);
+    background: rgba(164, 107, 62, 0.1);
+    border: 1px solid rgba(164, 107, 62, 0.28);
     color: var(--accent-color);
     padding: 0.25rem 0.55rem;
     border-radius: 6px;
     font-size: 0.75rem;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
     display: inline-flex;
@@ -797,7 +823,7 @@ canvas {
 
 .btn-test-card:hover {
     background: var(--accent-color);
-    color: #1a0f08;
+    color: #FFFFFF;
 }
 
 .card-input-grid {
@@ -869,10 +895,11 @@ canvas {
 
 .qr-wrapper {
     text-align: center;
-    background: #fff;
+    background: var(--bg-secondary);
+    border: 1px solid var(--glass-border);
     padding: 0.8rem;
     border-radius: 14px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 20px rgba(44, 30, 22, 0.1);
 }
 
 .upi-qr-img {
@@ -884,7 +911,7 @@ canvas {
 
 .qr-scan-hint {
     font-size: 0.75rem;
-    color: #333;
+    color: var(--text-secondary);
     font-weight: 600;
     margin-top: 0.5rem;
 }
@@ -903,7 +930,7 @@ canvas {
     font-family: monospace;
     font-size: 0.9rem;
     color: var(--accent-color);
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
 }
 
 .copy-input-group button {
@@ -934,18 +961,19 @@ canvas {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.3);
+    background: rgba(217, 119, 6, 0.1);
+    border: 1px solid rgba(217, 119, 6, 0.28);
     padding: 0.4rem 0.8rem;
     border-radius: 8px;
     font-size: 0.85rem;
-    color: #fcd34d;
+    font-weight: 600;
+    color: #b45309;
 }
 
 .upi-countdown-timer {
     font-family: monospace;
     font-size: 1.05rem;
-    color: #f59e0b;
+    color: #b45309;
 }
 
 /* Wallets & Net Banking */
@@ -968,7 +996,7 @@ canvas {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border: 1px solid var(--glass-border);
     padding: 0.65rem 0.9rem;
     border-radius: 10px;
@@ -979,8 +1007,8 @@ canvas {
 }
 
 .wallet-option:hover {
-    background: rgba(212, 163, 115, 0.1);
-    border-color: rgba(212, 163, 115, 0.4);
+    background: rgba(164, 107, 62, 0.08);
+    border-color: rgba(164, 107, 62, 0.4);
 }
 
 .wallet-option input[type="radio"] {
@@ -988,9 +1016,9 @@ canvas {
 }
 
 .wallet-option.active {
-    background: rgba(212, 163, 115, 0.18);
+    background: rgba(164, 107, 62, 0.14);
     border-color: var(--accent-color);
-    box-shadow: 0 0 12px rgba(212, 163, 115, 0.2);
+    box-shadow: 0 0 12px rgba(164, 107, 62, 0.16);
 }
 
 /* Cash Drawer */
@@ -1004,8 +1032,10 @@ canvas {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(212, 163, 115, 0.1);
-    border: 1px solid rgba(212, 163, 115, 0.3);
+    background: rgba(164, 107, 62, 0.1);
+    border: 1px solid rgba(164, 107, 62, 0.28);
+    color: var(--text-primary);
+    font-weight: 600;
     padding: 0.8rem 1.2rem;
     border-radius: 10px;
 }
@@ -1017,7 +1047,7 @@ canvas {
 }
 
 .cash-chip {
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border: 1px solid var(--glass-border);
     color: var(--text-primary);
     padding: 0.45rem 0.85rem;
@@ -1030,15 +1060,17 @@ canvas {
 
 .cash-chip:hover {
     background: var(--accent-color);
-    color: #1a0f08;
+    color: #FFFFFF;
 }
 
 .cash-change-card {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: rgba(5, 150, 105, 0.1);
+    border: 1px solid rgba(5, 150, 105, 0.28);
+    color: var(--text-primary);
+    font-weight: 600;
     padding: 0.9rem 1.2rem;
     border-radius: 10px;
     margin-top: 0.5rem;
@@ -1522,15 +1554,15 @@ canvas {
         transform: translate(0px, 2px) scaleX(0.8) scaleY(0.75);
     }
     20% {
-        opacity: 0.36;
+        opacity: 0.78;
         transform: translate(-1.5px, -2px) scaleX(0.95) scaleY(0.9);
     }
     55% {
-        opacity: 0.26;
+        opacity: 0.54;
         transform: translate(2px, -9px) scaleX(1.18) scaleY(1.05);
     }
     85% {
-        opacity: 0.1;
+        opacity: 0.22;
         transform: translate(-1px, -15px) scaleX(1.32) scaleY(1.15);
     }
     100% {
@@ -1545,15 +1577,15 @@ canvas {
         transform: translate(0px, 2px) scaleX(0.85) scaleY(0.75);
     }
     22% {
-        opacity: 0.38;
+        opacity: 0.82;
         transform: translate(1.8px, -3px) scaleX(1) scaleY(0.92);
     }
     58% {
-        opacity: 0.24;
+        opacity: 0.56;
         transform: translate(-2.2px, -10px) scaleX(1.22) scaleY(1.08);
     }
     86% {
-        opacity: 0.08;
+        opacity: 0.2;
         transform: translate(1.2px, -16px) scaleX(1.35) scaleY(1.18);
     }
     100% {
@@ -1568,15 +1600,15 @@ canvas {
         transform: translate(0px, 2px) scaleX(0.8) scaleY(0.75);
     }
     18% {
-        opacity: 0.32;
+        opacity: 0.72;
         transform: translate(1.2px, -2px) scaleX(0.92) scaleY(0.9);
     }
     52% {
-        opacity: 0.22;
+        opacity: 0.48;
         transform: translate(-1.8px, -8px) scaleX(1.15) scaleY(1.05);
     }
     84% {
-        opacity: 0.08;
+        opacity: 0.18;
         transform: translate(1.5px, -14px) scaleX(1.28) scaleY(1.14);
     }
     100% {
