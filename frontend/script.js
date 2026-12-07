@@ -157,6 +157,15 @@ function updateMgmtAdminBanner() {
 }
 
 function checkAuth() {
+    if (PORTAL_MODE === 'public') {
+        if (loginModal) loginModal.classList.add('hidden');
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.style.display = 'none';
+        });
+        const userNameEl = document.getElementById('user-name');
+        if (userNameEl) userNameEl.innerText = 'Front Desk';
+        return;
+    }
     const saved = localStorage.getItem(USER_KEY);
     if (saved) {
         const parsed = JSON.parse(saved);
@@ -222,7 +231,7 @@ function setupAdminAuthorization() {
     // Legacy stub - Admin and Staff login are unified
 }
 
-loginBtn.addEventListener('click', async () => {
+if (loginBtn) loginBtn.addEventListener('click', async () => {
     const email = document.getElementById('login-email').value;
     const password = document.getElementById('login-password').value;
     const errDiv = document.getElementById('login-error');
@@ -303,7 +312,7 @@ const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
 const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
 const reloginBtn = document.getElementById('relogin-btn');
 
-logoutBtn.addEventListener('click', () => {
+if (logoutBtn) logoutBtn.addEventListener('click', () => {
     if (logoutUserText && currentUser) {
         logoutUserText.innerText = `Log out from ${currentUser.name}?`;
     }
